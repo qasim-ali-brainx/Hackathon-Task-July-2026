@@ -1,0 +1,1663 @@
+╭─── Claude Code v2.1.204 ─────────────────────────────────────────────────────╮
+│                                     │ Tips for getting started               │
+│     Welcome back Syed Qasim Ali!    │ Run /init to create a CLAUDE.md file … │
+│                                     │ ────────────────────────────────────── │
+│               ▐▛███▜▌               │ What's new                             │
+│              ▝▜█████▛▘              │ Fixed hook events not streaming durin… │
+│                ▘▘ ▝▝                │ Added a warning when your login is ab… │
+│                                     │ Added a grey ⏸ badge to the footer wh… │
+│   Sonnet 5 · Claude Team · BrainX   │ /release-notes for more                │
+│     ~/Hackathon-Task-July-2026      │                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+ ▎ Extended: Fable 5 is included in your weekly limit
+ ▎ Through July 12, you can use up to 50% of your weekly usage limit on Fable 5. If you hit your limit, you can continue on Fable 5 with usage credits. Fable 5 draws down usage faster than Opus 4.8. Run /model and select Fable to use it. Learn more
+
+❯ <ide_opened_file>The user opened the file                                     
+  /Users/brainxtechnologies/Hackathon-Task-July-2026/planning_document.md in    
+  the IDE. This may or may not be related to the current                        
+  task.</ide_opened_file>                                                       
+
+❯ I need to implement a feature:                                                
+                                                                                
+  Task — "Tab Hoarder Cleanup Assistant"                                        
+  Build a Chrome extension for someone drowning in 40+ open tabs. It scores     
+  open tabs by staleness, duplication, and likely irrelevance, then suggests a  
+  batch to close.                                                               
+                                                                                
+  Rules:                                                                        
+                                                                                
+  It suggests — it never auto-closes. The user reviews, deselects, and          
+  confirms.                                                                     
+  Every suggested tab shows a one-line reason.                                  
+  Provide an undo after cleanup.                                                
+  Some tabs must never be suggested, even if idle. Figure out which ones, and   
+  why.                                                                          
+                                                                                
+  Now, analyse this feature, and I have a @planning_document.md file, in which  
+  we'd create a complete plan for this feature.                                 
+                                                                                
+  As AI can loose context window over time, so, this document can help us in    
+  achieveing our task more efficiently.                                         
+                                                                                
+  We want to make a chrome extension, now I want you to prepare a plan, and     
+  also ask me any questions that you have                                       
+  ⎿  Read planning_document.md (1 lines)
+
+⏺ I'll ask a few clarifying questions upfront since they materially affect the
+  architecture, then write the full plan into planning_document.md.
+
+⏺ User answered Claude's questions:
+  ⎿  · What tech stack should the extension use? → React + TypeScript (Vite)
+     · Where should the review/confirm UI live? → Full-page dashboard tab 
+     (Recommended)
+     · Which tabs should be permanently excluded from suggestions, even if idle?
+     (pick all that apply — task requires this rule) → Pinned tabs 
+     (Recommended), Currently active tab per window (Recommended), Tabs playing 
+     audio/video (Recommended), Tabs with unsaved form input (best-effort)
+     · How should undo work after a cleanup batch is closed? → 
+     Session-persistent undo list (Recommended)
+
+⏺ Write(planning_document.md)
+  ⎿  Wrote 260 lines to planning_document.md
+       1 # Tab Hoarder Cleanup Assistant — Planning Document
+       3 Chrome extension that scores open tabs by staleness, duplication
+         , and likely
+       4 irrelevance, and lets the user review a suggested cleanup batch 
+       5 closing anything.
+       6 
+          is a
+       8 recommended default — flag disagreement and we'll revise this do
+         c.
+      10 ---
+     … +354 lines (ctrl+o to expand)
+
+⏺ I've written the full plan to planning_document.md, incorporating your answers
+  (React+TS+Vite, full-page dashboard tab, the four never-suggest rules,
+  session-persistent undo).
+
+  A few things worth your attention before we start building:
+
+  1. The unsaved-form-input check requires a broad host permission (<all_urls>
+  content script). I made it an opt-in toggle rather than default-on — otherwise
+  every install asks for a fairly invasive permission just to protect against
+  an edge case. Let me know if you'd rather bake it in by default.
+  2. Four open questions at the bottom of the doc (§12): default domain
+  whitelist, tab-group handling, whether a "memory saved" stat is worth the
+  complexity, and confirming incognito windows are simply excluded rather than
+  requesting incognito access.
+  3. I added a few extra never-suggest exclusions beyond your four (dashboard's
+  own tab, chrome:// pages, a grace period for freshly-opened tabs, incognito
+  entirely) — flagged clearly as recommendations, not locked in.
+
+  Want to answer the open questions now, or should I go ahead and start on
+  Milestone 1 (project scaffold) with the current defaults?
+
+❯ <ide_opened_file>The user opened the file                                     
+  /Users/brainxtechnologies/Hackathon-Task-July-2026/planning_document.md in    
+  the IDE. This may or may not be related to the current                        
+  task.</ide_opened_file>                                                       
+
+❯ - Yes there shall be a default domain white list, like a user can choose      
+  which domains to exclude from cleanup                                         
+                                                                                
+  Should **tab groups** be treated as a unit (e.g. never split a group, or let  
+  the user mark a whole group "protected")?                                     
+                                                                                
+  What are your suggestions?                                                    
+                                                                                
+  - Is a "potential memory saved" stat worth building? Chrome's process-memory  
+  APIs are limited/deprecated territory — may not be worth the accuracy risk.   
+  Recommend dropping this stat from v1 and sticking to tab counts.              
+  Agreed                                                                        
+                                                                                
+  -Confirm: is excluding **incognito windows entirely** (rather than requesting 
+  the incognito permission) acceptable, or is that a needed use case?           
+  Exclude the incognito window now,                                             
+                                                                                
+  Ok besides this now let's also include the user experience in the planning    
+  and do it step by step and modify the @planning_document.md                   
+                                                                                
+  like what will happen first, I will click on the extension a dialog will open 
+  up right? Which'd flag the tabs?                                              
+  ⎿  Read planning_document.md (261 lines)
+
+⏺ Good, all four resolved. On tab groups — my recommendation: don't auto-protect
+  entire groups (a forgotten group can be exactly the kind of hoarding this
+  tool should catch), but let the user mark specific groups "protected" the same
+  way as domains, and always show group membership as a visible badge/grouping
+  option in the dashboard so the user has that context while deciding. I'll fold
+  that in below.
+
+  On your UX question — quick correction first: it's not a small dialog, it's
+  the full-page dashboard tab we decided on in §3 (a popup would be too cramped
+  for 40+ rows and closes if you click away mid-review). Let me write the exact
+  step-by-step flow into the doc.
+
+⏺ Update(planning_document.md)
+  ⎿  Added 23 lines, removed 1 line
+      151  - **The dashboard tab itself** — trivially, can't suggest clos
+           ing the tool you're using.
+      152  - **`chrome://`, `chrome-extension://`, and other non-http(s) 
+           internal pages** — not really "tab hoarding" in the sense this
+            tool targets, and we can't read useful metadata (title stalen
+           ess, dedup) from them reliably.
+      153  - **Grace period**: tabs opened within the last N minutes (def
+           ault 10) are never suggested, even if every other signal says 
+           "irrelevant" — avoids flagging something the user just opened.
+      154 -- **Incognito windows**: excluded entirely for v1. Reading inc
+          -ognito tab data requires the user to explicitly grant "allow i
+          -n incognito," which most users have off by default, and it rai
+          -ses the privacy bar for the whole extension. Recommend leaving
+          - incognito completely untouched rather than requesting that pe
+          -rmission.                                                     
+      154 +- **Incognito windows** ✅: excluded entirely. Reading incogni
+          +to tab data requires the user to explicitly grant "allow in in
+          +cognito," which most users have off by default, and it raises 
+          +the privacy bar for the whole extension. The extension never r
+          +equests that permission.                                      
+      155  - **Last remaining tab in a window**: don't silently exclude, 
+           but flag it (e.g. a warning badge) since closing it closes the
+            whole window.
+      156  
+      157 +### Domain whitelist ✅                                       
+      158 +                                                              
+      159 +- Ships with a small **default list** of common sensitive cate
+          +gories                                                        
+      160 +  (e.g. major banking/finance domains, email/webmail, common S
+          +SO/identity                                                   
+      161 +  providers). This is a starting point, not a claim of complet
+          +eness.                                                        
+      162 +- Fully **user-editable** in the settings drawer: add or remov
+          +e any                                                         
+      163 +  domain, in addition to the inline "never suggest this domain
+          + again"                                                       
+      164 +  action available directly on a row in the dashboard (§9).   
+      165 +- Whitelisted domains are filtered out before scoring even run
+          +s — they                                                      
+      166 +  never appear as suggested, never show a reason badge.       
+      167 +                                                              
+      168 +### Tab groups (recommendation — adopting unless you object)  
+      169 +                                                              
+      170 +- **Don't auto-protect an entire Chrome tab group.** A group i
+          +s often                                                       
+      171 +  exactly where hoarded tabs accumulate (a "read later" group 
+          +from three                                                    
+      172 +  weeks ago is a prime cleanup target, not something to shield
+          + by                                                           
+      173 +  default).                                                   
+      174 +- Instead: surface group membership as context, not protection
+          + —                                                            
+      175 +  - Dashboard can **group rows by tab group** (already listed 
+          +as a group-by option in §9), so the user sees "these 5 suggest
+          +ed tabs are all in your 'Research' group" before deciding.    
+      176 +  - Add a **"protect this group"** action next to "never sugge
+          +st this domain," symmetric with the domain whitelist — opt-in,
+          + per-group, user-driven, not a blanket default.               
+      177 +- This keeps the never-suggest rule set to signals we're confi
+          +dent about (§6 table) rather than assuming grouping always mea
+          +ns "keep."                                                    
+      178 +                                                              
+      179  ---
+      180  
+      181  ## 7. Permissions & Privacy Trade-offs
+
+⏺ Update(planning_document.md)
+  ⎿  Added 98 lines
+      223  
+      224  ---
+      225  
+      226 +## 10. Step-by-Step User Experience Flow                      
+      227 +                                                              
+      228 +This walks through exactly what happens, in order, from instal
+          +l to undo.                                                    
+      229 +No step involves a small popup dialog — per §3, the review sur
+          +face is                                                       
+      230 +always the full dashboard tab.                                
+      231 +                                                              
+      232 +**0. Always running, quietly, in the background**             
+      233 +   The background service worker is alive independent of any u
+          +ser                                                           
+      234 +   action. From the moment the extension is installed, it list
+          +ens to                                                        
+      235 +   `chrome.tabs` events (`onCreated`, `onActivated`, `onUpdate
+          +d`,                                                           
+      236 +   `onRemoved`) and updates the `ActivityLog` / `DomainFrequen
+          +cy` records                                                   
+      237 +   in `chrome.storage.local` (§10 schema). No scoring happens 
+          +yet at this                                                   
+      238 +   stage — this is just data collection. Nothing is shown to t
+          +he user.                                                      
+      239 +                                                              
+      240 +**1. Toolbar icon reflects state (optional, small touch)**    
+      241 +   The extension icon shows a badge with the current count of 
+          +tabs that                                                     
+      242 +   *would* be suggested, recomputed periodically (e.g. every f
+          +ew minutes                                                    
+      243 +   via `chrome.alarms`, not on every single tab event — cheap 
+          +enough to                                                     
+      244 +   not matter, but no need to recompute on every keystroke eit
+          +her). This                                                    
+      245 +   gives a passive "hey, you've accumulated 14 stale tabs" sig
+          +nal without                                                   
+      246 +   requiring a click.                                         
+      247 +                                                              
+      248 +**2. User clicks the toolbar icon**                           
+      249 +   The background worker:                                     
+      250 +   - Runs `chrome.tabs.query({})` to get every open tab across
+          + all                                                          
+      251 +     normal (non-incognito) windows.                          
+      252 +   - Runs the never-suggest filter pipeline (§6) to mark exclu
+          +sions.                                                        
+      253 +   - Runs the scoring engine (§5) on the remaining eligible ta
+          +bs.                                                           
+      254 +   - Checks if a dashboard tab is already open (tracked by a s
+          +tored tab                                                     
+      255 +     ID); if so, focuses it and pushes fresh data; otherwise o
+          +pens a new                                                    
+      256 +     `dashboard.html` tab and sends the computed data once it 
+          +signals                                                       
+      257 +     ready.                                                   
+      258 +                                                              
+      259 +**3. Dashboard renders**                                      
+      260 +   - Header: "47 tabs open · 18 suggested for cleanup."       
+      261 +   - Two sections: **Suggested** (pre-checked, sorted by score
+      262 +     descending, each row showing its one-line reason) and **E
+          +verything                                                     
+      263 +     else** (collapsed by default, unchecked — tabs that were 
+          +scored but                                                    
+      264 +     fell below the suggestion threshold, or were never-sugges
+          +t                                                             
+      265 +     exclusions, shown for transparency but not nudged).      
+      266 +   - Excluded tabs (pinned, active, audible, protected domain/
+          +group) are                                                    
+      267 +     visually distinguished (e.g. a lock icon) so it's clear *
+          +why* they                                                     
+      268 +     never appear in Suggested, not just that they're absent. 
+      269 +                                                              
+      270 +**4. User reviews**                                           
+      271 +   - Reads the reason per suggested row.                      
+      272 +   - **Deselects** anything they actually want to keep (unchec
+          +ks the box                                                    
+      273 +     — the tab is simply left alone, no other side effect).   
+      274 +   - Can optionally **check additional tabs** from "Everything
+          + else" if                                                     
+      275 +     they want to close something the algorithm didn't flag.  
+      276 +   - Can click a row's favicon/title to **jump to and focus th
+          +at tab** in                                                   
+      277 +     its window to double check content before deciding, witho
+          +ut leaving                                                    
+      278 +     the dashboard.                                           
+      279 +   - Can use inline **"never suggest this domain"** / **"prote
+          +ct this                                                       
+      280 +     group"** actions directly from a row — takes effect immed
+          +iately for                                                    
+      281 +     this and future runs.                                    
+      282 +                                                              
+      283 +**5. User confirms**                                          
+      284 +   - Clicks **"Close 18 tabs"** (button label reflects live se
+          +lection                                                       
+      285 +     count). Because the review-and-select step *is* the confi
+          +rmation,                                                      
+      286 +     there's no second "Are you sure?" modal — that would be r
+          +edundant                                                      
+      287 +     friction on top of a deliberate checkbox selection.      
+      288 +                                                              
+      289 +**6. Cleanup executes**                                       
+      290 +   - Background worker calls `chrome.tabs.remove` for each sel
+          +ected tab.                                                    
+      291 +   - Writes a `ClosedBatch` record to `chrome.storage.session`
+          + (§10),                                                       
+      292 +     capturing enough to fully restore each tab.              
+      293 +   - Dashboard immediately removes those rows and shows a pers
+          +istent                                                        
+      294 +     banner: **"18 tabs closed — Undo"**.                     
+      295 +                                                              
+      296 +**7. Undo (available any time this browser session)**         
+      297 +   - Clicking **Undo** re-creates every tab in that batch via 
+      298 +     `chrome.tabs.create` (restoring pinned state and best-eff
+          +ort                                                           
+      299 +     position; a new window if the original was closed), remov
+          +es the                                                        
+      300 +     banner, and the rows reappear in the dashboard — now fres
+          +hly                                                           
+      301 +     active, so they won't be immediately re-suggested.       
+      302 +   - A small history list keeps prior batches from this sessio
+          +n                                                             
+      303 +     undoable individually, not just the most recent one.     
+      304 +                                                              
+      305 +**8. Dashboard stays live while open**                        
+      306 +   - If the user manually closes or opens tabs elsewhere while
+          + the                                                          
+      307 +     dashboard tab is still open, it listens for those same   
+      308 +     `chrome.tabs` events and updates the list live rather tha
+          +n showing                                                     
+      309 +     stale data.                                              
+      310 +                                                              
+      311 +### Cold-start behavior (first install, no history yet)       
+      312 +                                                              
+      313 +- `tab.lastAccessed` (native Chrome field, §5.1) already has r
+          +eal values                                                    
+      314 +  for existing tabs even on first run, so staleness scoring wo
+          +rks                                                           
+      315 +  immediately — no warm-up period needed for that signal.     
+      316 +- `DomainFrequency` starts empty. The irrelevance sub-score sh
+          +ould treat                                                    
+      317 +  "no data yet" as neutral (e.g. `0.5`, not `1.0`) rather than
+          + flagging                                                     
+      318 +  every domain as irrelevant on day one purely for lack of his
+          +tory —                                                        
+      319 +  frequency-based irrelevance should only sharpen as real usag
+          +e data                                                        
+      320 +  accumulates over the following days.                        
+      321 +                                                              
+      322 +---                                                           
+      323 +                                                              
+      324  ## 10. Storage Schema (draft)
+      325  
+      326  ```ts
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now fixing the numbering and replacing the resolved Open Questions section
+  with a decisions log.
+
+⏺ Update(planning_document.md)
+  ⎿  Added 1 line, removed 1 line
+      321  
+      322  ---
+      323  
+      324 -## 10. Storage Schema (draft)                                 
+      324 +## 11. Storage Schema (draft)                                 
+      325  
+      326  ```ts
+      327  // chrome.storage.local
+
+⏺ Update(planning_document.md)
+  ⎿  Added 1 line, removed 1 line
+      359  
+      360  ---
+      361  
+      362 -## 11. Milestones                                             
+      362 +## 12. Milestones                                             
+      363  
+      364  1. **Scaffold** — Vite + React + TS + Manifest V3 boilerplate,
+            icons, dev build/reload workflow.
+      365  2. **Tracking engine** — background listeners populating `Acti
+           vityLog` / `DomainFrequency`, persisted correctly across servi
+           ce-worker suspension.
+
+⏺ Update(planning_document.md)
+  ⎿  Added 10 lines, removed 5 lines
+      372  
+      373  ---
+      374  
+      375 -## 12. Open Questions                                         
+      375 +## 13. Decisions Log                                          
+      376  
+      377 -- Should there be a **default domain whitelist** (banking, wor
+          -k SSO, etc.) shipped out of the box, or leave it empty and rel
+          -y on the user adding their own? A hardcoded list of "sensitive
+          -" domains is inherently incomplete and could give false confid
+          -ence.                                                         
+      378 -- Should **tab groups** be treated as a unit (e.g. never split
+          - a group, or let the user mark a whole group "protected")?    
+      379 -- Is a "potential memory saved" stat worth building? Chrome's 
+          -process-memory APIs are limited/deprecated territory — may not
+          - be worth the accuracy risk. Recommend dropping this stat from
+          - v1 and sticking to tab counts.                               
+      380 -- Confirm: is excluding **incognito windows entirely** (rather
+          - than requesting the incognito permission) acceptable, or is t
+          -hat a needed use case?                                        
+      377 +All open questions from the first pass are resolved:          
+      378 +                                                              
+      379 +- **Default domain whitelist** ✅ — ships with a small default
+          + list, fully user-editable (§6).                              
+      380 +- **Tab groups** ✅ — not auto-protected; surfaced as context 
+          +(group-by in dashboard) plus an opt-in "protect this group" ac
+          +tion, symmetric with domain whitelisting (§6).                
+      381 +- **"Potential memory saved" stat** ✅ — dropped from v1; stic
+          +king to tab counts only (§10 step 3 header).                  
+      382 +- **Incognito windows** ✅ — excluded entirely, no incognito p
+          +ermission requested (§6).                                     
+      383 +                                                              
+      384 +No open questions remain. Next step: begin Milestone 1 (scaffo
+          +ld) unless                                                    
+      385 +further UX/architecture changes come up.                      
+
+⏺ The plan now reflects all four decisions and a full step-by-step user journey.
+  Summary of what's new in planning_document.md:
+
+  - §6 — domain whitelist confirmed (default list + user-editable), tab groups
+  get contextual grouping + opt-in "protect this group" (not blanket
+  protection), incognito confirmed excluded.
+  - §10 (new) — the exact walkthrough: background tracks silently from install →
+  badge count on the icon → click opens/focuses the full dashboard tab →
+  suggested vs. everything-else sections → review/deselect/manual-add →
+  one-click close (no redundant confirm modal, since checkbox selection is the
+  confirmation) → undo banner → live-updating dashboard → cold-start behavior
+  for a fresh install with no history yet.
+  - §13 — all four open questions marked resolved; no open questions remain.
+
+  To directly answer your question: clicking the icon does not open a small
+  dialog — it opens the dedicated dashboard tab, which is where tabs get
+  flagged, scored, and shown with reasons (step 2–3 in the new section).
+
+  Ready to start on Milestone 1 (project scaffold) whenever you say go, or let
+  me know if anything in the flow still needs adjusting.
+
+❯ <ide_opened_file>The user opened the file                                     
+  /Users/brainxtechnologies/Hackathon-Task-July-2026/planning_document.md in    
+  the IDE. This may or may not be related to the current                        
+  task.</ide_opened_file>                                                       
+
+❯ Ok, now can user only clean up the suggested tabs, or also ther tabs as well, 
+                                                                                
+  User switch tabs on the dashboard? Right like he wants to see all tabs list,  
+  suggested etc? And he can choose which ones he wanna clean by checkboxes.     
+                                                                                
+  SO, what user experience do you recommend                                     
+
+⏺ Good catch — this needed to be nailed down more precisely. My recommendation:
+
+  Yes, the user should be able to clean up any closeable tab, not just the 
+  algorithm's suggestions — the tool's judgment is a starting point, not a
+  ceiling. But there's a distinction worth keeping:
+
+  - Suggested / All-other tabs → fully selectable via checkbox. The scoring
+  engine just decides what's pre-checked; the user can check additional tabs the
+  algorithm didn't flag.
+  - Never-suggest tabs (pinned, active, audible, protected domain/group) → shown
+  for transparency, but checkbox disabled with a tooltip explaining why. If
+  someone truly wants to close a pinned tab or one playing audio, that's a
+  deliberate act better done via Chrome's own tab UI, not batched through a
+  "cleanup" tool — bundling it in here would undercut the whole point of the
+  never-suggest rule (avoiding disruptive/destructive closures happening on
+  autopilot).
+
+  For "switching tabs" on the dashboard, I'd use a view switcher (segmented
+  control), not just collapsible sections:
+
+  - Suggested (default) — only algorithm-flagged tabs, pre-checked.
+  - All Tabs — everything, for people who want to browse and hand-pick,
+  suggested ones still pre-checked here too.
+  - Protected — read-only view of what's excluded and why (transparency), with
+  the per-row "unprotect this domain/group" action living here.
+
+  Critically: selection state is shared across views, not per-view — checking a
+  tab in "All Tabs" and switching to "Suggested" shouldn't silently lose that
+  selection, and the footer's "Close N tabs" always reflects the true total
+  selected, regardless of which view is currently showing.
+
+  Let me update the doc with this.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(planning_document.md)
+  ⎿  Added 34 lines, removed 4 lines
+      209  
+      210  ## 9. Dashboard UX Sketch
+      211  
+      212 +### Cleanup scope ✅                                          
+      213 +                                                              
+      214 +- The algorithm's suggestions are a **starting point, not a ce
+          +iling**.                                                      
+      215 +  The user can select and close **any closeable tab**, not onl
+          +y the ones                                                    
+      216 +  the scoring engine flagged — the dashboard doubles as a gene
+          +ral                                                           
+      217 +  "review everything and pick what to close" tool.            
+      218 +- **Never-suggest tabs are the one exception**: pinned / activ
+          +e / audible                                                   
+      219 +  / protected-domain / protected-group tabs are shown for tran
+          +sparency                                                      
+      220 +  but their checkbox is **disabled**, with a tooltip explainin
+          +g why. If                                                     
+      221 +  someone genuinely wants to close a pinned tab or one playing
+          + audio,                                                       
+      222 +  that's a deliberate action better taken via Chrome's own tab
+          + close                                                        
+      223 +  button — routing it through a bulk "cleanup" action would un
+          +dercut the                                                    
+      224 +  reason the rule exists (§6).                                
+      225 +                                                              
+      226 +### View switcher                                             
+      227 +                                                              
+      228 +A segmented control at the top of the dashboard switches betwe
+          +en three                                                      
+      229 +views of the **same underlying tab list**:                    
+      230 +                                                              
+      231 +- **Suggested** (default view) — only algorithm-flagged tabs, 
+          +pre-checked, sorted by score descending. The fast path: open, 
+          +glance, close.                                                
+      232 +- **All Tabs** — every open tab (suggested + not-suggested + p
+          +rotected), for anyone who wants to browse and hand-pick beyond
+          + what was flagged. Suggested tabs are still pre-checked here t
+          +oo.                                                           
+      233 +- **Protected** — read-only list of everything excluded and wh
+          +y (lock icon + reason, e.g. "Pinned", "Playing audio", "Protec
+          +ted domain"), with the per-row "unprotect this domain/group" a
+          +ction living here.                                            
+      234 +                                                              
+      235 +**Selection state is shared across views**, not per-view — it'
+          +s a single                                                    
+      236 +set of selected tab IDs in the dashboard's state, not three in
+          +dependent                                                     
+      237 +lists. Checking a tab in "All Tabs," then switching to "Sugges
+          +ted," must                                                    
+      238 +not silently drop that selection.                             
+      239 +                                                              
+      240  - **Header**: total open tabs, count suggested, quick stats.
+      241  - **Controls**: sort (score / last active / domain), group by
+      242    (window / duplicate cluster / domain), text filter.
+      215 -- **Row**: checkbox (pre-checked if suggested) · favicon · tit
+          -le · domain                                                   
+      216 -  · reason badge · last-active (relative time) · "focus tab" a
+          -ction ·                                                       
+      217 -  "never suggest this domain again" action.                   
+      218 -- **Footer**: selected count, "Close N tabs" (primary action, 
+          -no extra                                                      
+      243 +- **Row**: checkbox (pre-checked if suggested; disabled + lock
+          +ed if                                                         
+      244 +  never-suggest) · favicon · title · domain · reason badge · l
+          +ast-active                                                    
+      245 +  (relative time) · "focus tab" action · "never suggest this d
+          +omain                                                         
+      246 +  again" / "protect this group" action.                       
+      247 +- **Footer**: total selected count **across all views** (not j
+          +ust the                                                       
+      248 +  currently visible one), "Close N tabs" (primary action, no e
+          +xtra                                                          
+      249    confirmation modal needed since review-and-select *is* the
+      250    confirmation step), "Undo last cleanup" once a batch exists.
+      251  - **Settings drawer**: scoring weight sliders, domain whitelis
+           t editor,
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(planning_document.md)
+  ⎿  Added 7 lines, removed 8 lines
+      288  
+      289  **3. Dashboard renders**
+      290     - Header: "47 tabs open · 18 suggested for cleanup."
+      291 -   - Two sections: **Suggested** (pre-checked, sorted by score
+      292 -     descending, each row showing its one-line reason) and **E
+          -verything                                                     
+      293 -     else** (collapsed by default, unchecked — tabs that were 
+          -scored but                                                    
+      294 -     fell below the suggestion threshold, or were never-sugges
+          -t                                                             
+      295 -     exclusions, shown for transparency but not nudged).      
+      296 -   - Excluded tabs (pinned, active, audible, protected domain/
+          -group) are                                                    
+      297 -     visually distinguished (e.g. a lock icon) so it's clear *
+          -why* they                                                     
+      298 -     never appear in Suggested, not just that they're absent. 
+      291 +   - Opens on the **Suggested** view (§9 view switcher): pre-c
+          +hecked,                                                       
+      292 +     sorted by score descending, each row showing its one-line
+          + reason.                                                      
+      293 +   - User can switch to **All Tabs** to hand-pick beyond what 
+          +was                                                           
+      294 +     flagged, or **Protected** to see exactly what's excluded 
+          +and why                                                       
+      295 +     (lock icon + reason) — selection carries over across all 
+          +three                                                         
+      296 +     views (§9), and the footer's "Close N tabs" always reflec
+          +ts the                                                        
+      297 +     true total selected, not just what the current view shows
+          +.                                                             
+      298  
+      299  **4. User reviews**
+      300     - Reads the reason per suggested row.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(planning_document.md)
+  ⎿  Added 3 lines, removed 2 lines
+      300     - Reads the reason per suggested row.
+      301     - **Deselects** anything they actually want to keep (unchec
+           ks the box
+      302       — the tab is simply left alone, no other side effect).
+      303 -   - Can optionally **check additional tabs** from "Everything
+          - else" if                                                     
+      304 -     they want to close something the algorithm didn't flag.  
+      303 +   - Can optionally switch to **All Tabs** and **check additio
+          +nal tabs**                                                    
+      304 +     the algorithm didn't flag — never-suggest tabs stay locke
+          +d (§9)                                                        
+      305 +     even in this view.                                       
+      306     - Can click a row's favicon/title to **jump to and focus th
+           at tab** in
+      307       its window to double check content before deciding, witho
+           ut leaving
+      308       the dashboard.
+
+⏺ Updated planning_document.md — §9 and §10 now reflect:
+
+  - Cleanup scope: suggestions are a starting point, not a ceiling — any
+  closeable tab can be selected, but never-suggest tabs
+  (pinned/active/audible/protected) always have a disabled checkbox, not just an
+  absence from the suggested list.
+  - View switcher: Suggested / All Tabs / Protected, all showing the same
+  underlying list, with a single shared selection state so nothing gets silently
+  lost switching views, and the footer count/close-button always reflects the
+  true total selected.
+
+  This gives the person with 40+ tabs both the fast path (open → glance → close)
+  and full manual control if they want to browse everything, while keeping the
+  "never disruptive" guarantee intact for the protected set. Let me know if this
+  matches what you pictured, or if you want to continue refining before we
+  start building.
+
+❯ <ide_opened_file>The user opened the file                                     
+  /Users/brainxtechnologies/Hackathon-Task-July-2026/planning_document.md in    
+  the IDE. This may or may not be related to the current                        
+  task.</ide_opened_file>                                                       
+
+❯ Ok, so, what other questions do you have to make it reliable like less buggy? 
+  List down an edge cases list in the planning document.                        
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now inserting the new edge-cases section and renumbering.
+
+⏺ Update(planning_document.md)
+  ⎿  Added 64 lines, removed 10 lines
+      389  
+      390  ---
+      391  
+      392 -## 12. Milestones                                             
+      392 +## 12. Edge Cases & Reliability Considerations                
+      393  
+      394 -1. **Scaffold** — Vite + React + TS + Manifest V3 boilerplate,
+          - icons, dev build/reload workflow.                            
+      395 -2. **Tracking engine** — background listeners populating `Acti
+          -vityLog` / `DomainFrequency`, persisted correctly across servi
+          -ce-worker suspension.                                         
+      396 -3. **Scoring engine** — pure, unit-tested functions for stalen
+          -ess/duplication/irrelevance + composite score + reason string.
+          - No chrome.* deps, so this is the easiest to get right early. 
+      397 -4. **Never-suggest filter pipeline** — pinned/active/audible/i
+          -nternal-pages/grace-period/incognito exclusion.               
+      398 -5. **Dashboard UI** — table, sort/filter/group, selection, clo
+          -se action wired to real `chrome.tabs.remove`.                 
+      399 -6. **Undo system** — session-storage batch log + restore flow.
+      400 -7. **Settings & opt-in permission flow** — weights, whitelist,
+          - form-input detection toggle.                                 
+      401 -8. **Polish & manual QA** — multi-window, tab groups, pinned t
+          -abs, discarded/sleeping tabs, empty states.                   
+      394 +Compiled while stress-testing the design against real Chrome b
+          +ehavior,                                                      
+      395 +not just the happy path. Each Milestone (§13) should be checke
+          +d against                                                     
+      396 +the relevant items here before being called done — §13's QA mi
+          +lestone                                                       
+      397 +explicitly re-walks this whole list.                          
+      398  
+      399 +### Tab lifecycle & Chrome API quirks                         
+      400 +                                                              
+      401 +- **Discarded (memory-saved) tabs**: `tab.discarded === true` 
+          +tabs still expose title/url/favIcon metadata even though conte
+          +nt is unloaded — score using metadata only, never assume the t
+          +ab is "empty" or skip it.                                     
+      402 +- **`chrome.tabs.onReplaced`**: Chrome sometimes swaps a tab's
+          + ID under the hood (prerendering, some navigations) without a 
+          +matching `onRemoved`/`onCreated` pair. Must migrate the `Activ
+          +ityLog` entry from the old tabId to the new one, or staleness 
+          +history is silently lost and the tab looks "brand new."       
+      403 +- **TabId reuse after restart**: tab IDs are not stable across
+          + browser restarts. On `chrome.runtime.onStartup`, prune any `A
+          +ctivityLog` entries keyed by tabIds that no longer exist — oth
+          +erwise storage grows unbounded with dead entries indefinitely.
+      404 +- **Window-closing vs. single-tab-closing**: `onRemoved` fires
+          + with `{isWindowClosing: true}` when an entire window closes. 
+          +Don't treat that as a meaningful per-tab signal for tracking p
+          +urposes (it says nothing about that tab's own staleness/releva
+          +nce).                                                         
+      405 +- **Tab group IDs are session-ephemeral**: a "protect this gro
+          +up" preference keyed by `groupId` won't survive a browser rest
+          +art (Chrome reassigns the ID). Document as a known v1 limitati
+          +on — group protection lasts the session; matching by group tit
+          +le for cross-restart persistence is a possible follow-up.     
+      406 +- **Bulk session restore** ("continue where you left off") fir
+          +es a burst of `onCreated` events for dozens of tabs at once. D
+          +ebounce badge/score recomputation instead of recalculating on 
+          +every single event.                                           
+      407 +- **MV3 service worker suspension**: the worker can be killed 
+          +after ~30s idle. All top-level event listeners must be registe
+          +red synchronously at the top of the script (not inside an asyn
+          +c callback), or they silently stop firing after the first susp
+          +end/wake cycle — a classic, easy-to-miss MV3 bug.             
+      408 +                                                              
+      409 +### Scoring & duplicate-detection pitfalls                    
+      410 +                                                              
+      411 +- **Over-aggressive URL normalization**: strip only a narrow, 
+          +known-safe param blocklist (`utm_*`, `fbclid`, `gclid`, etc.) 
+          +when detecting duplicates — many SPAs encode real state in the
+          + query string (e.g. `?page=3`), and treating those as duplicat
+          +es would suggest closing a genuinely different page.          
+      412 +- **`chrome://newtab` / blank tabs**: several simultaneously-o
+          +pen blank new-tab pages would otherwise cluster as "duplicates
+          + of each other." These are routed through the internal-pages e
+          +xclusion (§6), never through the duplication scorer.          
+      413 +- **Duplicate survivor selection**: if a duplicate group conta
+          +ins a pinned or active tab, that one is always the survivor (n
+          +ever flagged) regardless of recency — never-suggest rules outr
+          +ank the duplication heuristic.                                
+      414 +- **Never-accessed tabs**: a tab opened via "open in new tab" 
+          +that the user never actually switched to has no meaningful `la
+          +stAccessed`. Fall back to `openedAt` so staleness is measured 
+          +from creation time instead of leaving it `undefined`/`NaN`.   
+      415 +- **Clock/overflow safety**: clamp all time-delta math to `>= 
+          +0` and confirm the log-curve normalization can't produce `NaN`
+          +/`Infinity` for a tab open for months or a system clock jump. 
+      416 +                                                              
+      417 +### Storage & data integrity                                  
+      418 +                                                              
+      419 +- **Unbounded log growth**: periodically prune `ActivityLog` (
+          +tabIds no longer open) and `DomainFrequency` (domains unvisite
+          +d for 90+ days), or `chrome.storage.local` grows indefinitely 
+          +on a long-lived profile.                                      
+      420 +- **`chrome.storage.session` quota** (1MB by default): don't s
+          +tore full favicon data URIs inside `ClosedBatch` records — sto
+          +re the favicon *URL* only (Chrome re-fetches favicons automati
+          +cally on restore). A handful of large batches with embedded da
+          +ta URIs could exhaust session storage.                        
+      421 +- **Write-before-close ordering**: write the `ClosedBatch` rec
+          +ord *before* calling `chrome.tabs.remove`, not after — if the 
+          +browser crashes or the worker is killed mid-batch, the undo re
+          +cord must still reflect what was intended, reconciled against 
+          +what actually closed (next point).                            
+      422 +- **`chrome.tabs.remove` isn't guaranteed to succeed per tab**
+          +: a tab with an unhandled `beforeunload` (unsaved input the op
+          +t-in detector missed, or permission wasn't granted) can trigge
+          +r Chrome's native "Leave site?" prompt, which the user can can
+          +cel. The batch-close flow must confirm actual `onRemoved` even
+          +ts per tabId rather than assuming success from calling `remove
+          +()`, and reconcile the undo log to only what truly closed.    
+      423 +- **Don't log organic closures as our own batches**: if the us
+          +er manually closes a tab via its own × button while the dashbo
+          +ard happens to be open, the row should disappear from the live
+          + view but must **not** be appended to the `ClosedBatch` undo l
+          +og — only tool-initiated bulk closes are undoable through this
+          + mechanism.                                                   
+      424 +                                                              
+      425 +### Concurrency & multi-window/multi-dashboard                
+      426 +                                                              
+      427 +- **Per-window active tab**: "never suggest the active tab" mu
+          +st be computed per window (`chrome.tabs.query({active: true})`
+          + across *all* windows), not just the single globally-focused w
+          +indow — otherwise the active tab in a background window gets f
+          +lagged.                                                       
+      428 +- **Double-dashboard race**: rapid double-clicks on the toolba
+          +r icon before the first dashboard tab finishes loading must no
+          +t spawn two dashboard tabs — query for an existing `dashboard.
+          +html` tab rather than trusting a possibly-stale stored tab ID.
+      429 +- **Stale dashboard-tab-ID tracking**: if the user manually cl
+          +oses the dashboard tab, the stored "current dashboard tab" ref
+          +erence must be invalidated (via `onRemoved`) so the next icon 
+          +click opens a fresh one instead of trying to focus a tab that 
+          +no longer exists.                                             
+      430 +                                                              
+      431 +### Permissions                                               
+      432 +                                                              
+      433 +- **Runtime permission revocation**: the user can revoke the o
+          +ptional form-input-detection host permission anytime from `chr
+          +ome://extensions`. Listen for `chrome.permissions.onRemoved` a
+          +nd flip the setting off gracefully rather than erroring on the
+          + next injection attempt.                                      
+      434 +- **Injection-restricted pages**: content scripts can't run on
+          + `chrome://` pages, the Chrome Web Store, or some enterprise-l
+          +ocked sites — checks for unsaved form input there must fail si
+          +lently, not throw.                                            
+      435 +                                                              
+      436 +### UI robustness                                             
+      437 +                                                              
+      438 +- **Large tab counts**: a profile with 150–200+ tabs needs a v
+          +irtualized/paginated table, not a naive render of every row, t
+          +o stay responsive.                                            
+      439 +- **Disruptive live re-sorting**: if tabs open/close elsewhere
+          + while the user is mid-review, patch rows in/out without a jar
+          +ring full re-sort while a checkbox interaction is in progress 
+          +— don't yank a row out from under the cursor between reading a
+          + reason and clicking its checkbox.                            
+      440 +- **Empty state**: zero eligible suggestions needs a clear, fr
+          +iendly "nothing stale right now" state, not a blank table.    
+      441 +- **Text overflow**: long titles/URLs truncate with ellipsis a
+          +nd show full text on hover, so the table layout doesn't break.
+      442 +- **Favicon load failures**: fall back to a generic icon rathe
+          +r than a broken image.                                        
+      443 +                                                              
+      444  ---
+      445  
+      405 -## 13. Decisions Log                                          
+      446 +## 13. Milestones                                             
+      447  
+      448 +1. **Scaffold** — Vite + React + TS + Manifest V3 boilerplate,
+          + icons, dev build/reload workflow. Register all top-level even
+          +t listeners synchronously (§12 MV3 suspension pitfall).       
+      449 +2. **Tracking engine** — background listeners populating `Acti
+          +vityLog` / `DomainFrequency`, persisted correctly across servi
+          +ce-worker suspension; includes tabId-migration on `onReplaced`
+          + and startup pruning of dead entries (§12).                   
+      450 +3. **Scoring engine** — pure, unit-tested functions for stalen
+          +ess/duplication/irrelevance + composite score + reason string.
+          + No chrome.* deps, so this is the easiest to get right early; 
+          +unit tests should cover the never-accessed-tab and clock-safet
+          +y edge cases (§12).                                           
+      451 +4. **Never-suggest filter pipeline** — pinned/active (per-wind
+          +ow)/audible/internal-pages/grace-period/incognito exclusion.  
+      452 +5. **Dashboard UI** — view switcher, table, sort/filter/group,
+          + shared selection state, close action wired to real `chrome.ta
+          +bs.remove` with per-tab success confirmation (§12).           
+      453 +6. **Undo system** — session-storage batch log (write-before-c
+          +lose ordering) + restore flow.                                
+      454 +7. **Settings & opt-in permission flow** — weights, whitelist,
+          + form-input detection toggle with `onRemoved` handling.       
+      455 +8. **Polish & manual QA** — full pass through the §12 edge-cas
+          +e list: multi-window, tab groups, pinned tabs, discarded/sleep
+          +ing tabs, bulk session restore, empty states, large tab counts
+          +.                                                             
+      456 +                                                              
+      457 +---                                                           
+      458 +                                                              
+      459 +## 14. Decisions Log                                          
+      460 +                                                              
+      461  All open questions from the first pass are resolved:
+      462  
+      463  - **Default domain whitelist** ✅ — ships with a small default
+            list, fully user-editable (§6).
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Fixing two stale §10 references that now should point to §11 (Storage Schema).
+
+⏺ Update(planning_document.md)
+  ⎿  Added 1 line, removed 1 line
+      264     action. From the moment the extension is installed, it list
+           ens to
+      265     `chrome.tabs` events (`onCreated`, `onActivated`, `onUpdate
+           d`,
+      266     `onRemoved`) and updates the `ActivityLog` / `DomainFrequen
+           cy` records
+      267 -   in `chrome.storage.local` (§10 schema). No scoring happens 
+          -yet at this                                                   
+      267 +   in `chrome.storage.local` (§11 schema). No scoring happens 
+          +yet at this                                                   
+      268     stage — this is just data collection. Nothing is shown to t
+           he user.
+      269  
+      270  **1. Toolbar icon reflects state (optional, small touch)**
+
+⏺ Update(planning_document.md)
+  ⎿  Added 1 line, removed 1 line
+      318  
+      319  **6. Cleanup executes**
+      320     - Background worker calls `chrome.tabs.remove` for each sel
+           ected tab.
+      321 -   - Writes a `ClosedBatch` record to `chrome.storage.session`
+          - (§10),                                                       
+      321 +   - Writes a `ClosedBatch` record to `chrome.storage.session`
+          + (§11),                                                       
+      322       capturing enough to fully restore each tab.
+      323     - Dashboard immediately removes those rows and shows a pers
+           istent
+      324       banner: **"18 tabs closed — Undo"**.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Numbering and cross-references are all consistent now. Added §12: Edge Cases &
+  Reliability Considerations to planning_document.md, covering the questions
+  that actually make-or-break reliability, grouped into:
+
+  - Tab lifecycle & Chrome API quirks — discarded tabs, onReplaced ID swaps,
+  tabId reuse after restart, window-closing vs. tab-closing, ephemeral tab-group
+  IDs, bulk session-restore event floods, MV3 service worker suspension killing
+  listeners.
+  - Scoring & duplicate-detection pitfalls — over-aggressive URL normalization
+  breaking real pages, blank new-tab clustering, pinned/active tabs always
+  winning "survivor" status in a duplicate group, never-accessed tabs with no
+  lastAccessed, clock/overflow safety.
+  - Storage & data integrity — unbounded log growth, session-storage quota blown
+  by favicon data URIs, write-before-close ordering for crash safety,
+  chrome.tabs.remove not being guaranteed to succeed (native "Leave site?"
+  prompts), not logging organic closures as tool-initiated batches.
+  - Concurrency & multi-window/multi-dashboard — per-window active-tab
+  detection, double-dashboard race on rapid clicks, stale dashboard-tab-ID
+  tracking.
+  - Permissions — runtime permission revocation, injection-restricted pages.
+  - UI robustness — large tab counts needing virtualization, disruptive live
+  re-sorting mid-click, empty states, text overflow, favicon failures.
+
+  I also wired Milestone 8 (and a couple earlier milestones) to explicitly
+  re-check against this list, so it's not just a document that gets read once
+  and forgotten — it's part of the build/QA loop.
+
+  This is a meaty list; happy to prioritize/trim it if some of these feel like
+  overkill for a hackathon timeline rather than a shipped product — let me know
+  which ones you'd rather defer.
+
+❯ <ide_opened_file>The user opened the file                                     
+  /Users/brainxtechnologies/Hackathon-Task-July-2026/planning_document.md in    
+  the IDE. This may or may not be related to the current                        
+  task.</ide_opened_file>                                                       
+
+❯ Now, we need to implement this project in different miles stones, not in a    
+  single prompt. So, prepare a milestone section, which'd help in               
+  implementation.                                                               
+                                                                                
+  Then during implementation time, focus will be per milestone, and we can      
+  further write prompts about each mile stone to achieve our dedicated task.    
+                                                                                
+  This document will just have detailed milestone, not implementation milestone 
+  prompts                                                                       
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now replacing this terse list with the full, implementation-grade milestone
+  breakdown.
+
+⏺ Update(planning_document.md)
+  ⎿  Added 241 lines, removed 8 lines
+      445  
+      446  ## 13. Milestones
+      447  
+      448 -1. **Scaffold** — Vite + React + TS + Manifest V3 boilerplate,
+          - icons, dev build/reload workflow. Register all top-level even
+          -t listeners synchronously (§12 MV3 suspension pitfall).       
+      449 -2. **Tracking engine** — background listeners populating `Acti
+          -vityLog` / `DomainFrequency`, persisted correctly across servi
+          -ce-worker suspension; includes tabId-migration on `onReplaced`
+          - and startup pruning of dead entries (§12).                   
+      450 -3. **Scoring engine** — pure, unit-tested functions for stalen
+          -ess/duplication/irrelevance + composite score + reason string.
+          - No chrome.* deps, so this is the easiest to get right early; 
+          -unit tests should cover the never-accessed-tab and clock-safet
+          -y edge cases (§12).                                           
+      451 -4. **Never-suggest filter pipeline** — pinned/active (per-wind
+          -ow)/audible/internal-pages/grace-period/incognito exclusion.  
+      452 -5. **Dashboard UI** — view switcher, table, sort/filter/group,
+          - shared selection state, close action wired to real `chrome.ta
+          -bs.remove` with per-tab success confirmation (§12).           
+      453 -6. **Undo system** — session-storage batch log (write-before-c
+          -lose ordering) + restore flow.                                
+      454 -7. **Settings & opt-in permission flow** — weights, whitelist,
+          - form-input detection toggle with `onRemoved` handling.       
+      455 -8. **Polish & manual QA** — full pass through the §12 edge-cas
+          -e list: multi-window, tab groups, pinned tabs, discarded/sleep
+          -ing tabs, bulk session restore, empty states, large tab counts
+          -.                                                             
+      448 +This is the implementation roadmap: 10 milestones (M0–M9), eac
+          +h independently                                               
+      449 +buildable and verifiable. **This section defines *what* each m
+          +ilestone                                                      
+      450 +delivers and *how we'll know it's done — not how to build it.*
+          +* Actual                                                      
+      451 +implementation prompts get written one at a time, per mileston
+          +e, when we                                                    
+      452 +get there, referencing the relevant milestone here so context 
+          +doesn't                                                       
+      453 +need to be re-derived each time.                              
+      454  
+      455 +Each milestone below lists: **Goal**, **Deliverables**, **Out 
+          +of scope**                                                    
+      456 +(explicitly deferred, to stop scope creep during that mileston
+          +e's work),                                                    
+      457 +**Depends on**, and **Done when** (verifiable acceptance crite
+          +ria).                                                         
+      458 +                                                              
+      459 +### Reference: proposed project structure                     
+      460 +                                                              
+      461 +Milestones below refer to these paths. Adjust as needed once s
+          +caffolding                                                    
+      462 +is underway, but it's the intended shape:                     
+      463 +                                                              
+      464 +```                                                           
+      465 +tab-hoarder-cleanup/                                          
+      466 +├─ manifest.json                                              
+      467 +├─ src/                                                       
+      468 +│  ├─ background/                                             
+      469 +│  │  ├─ index.ts            # entry; ALL top-level listeners 
+          +registered synchronously                                      
+      470 +│  │  ├─ activityLog.ts       # ActivityLog read/write/prune, 
+          +onReplaced migration                                          
+      471 +│  │  ├─ domainFrequency.ts                                   
+      472 +│  │  ├─ neverSuggest.ts      # exclusion filter pipeline     
+      473 +│  │  ├─ scoring.ts           # pure staleness/duplication/irr
+          +elevance/composite                                            
+      474 +│  │  ├─ reasons.ts           # one-line reason generator     
+      475 +│  │  ├─ closeBatch.ts        # close execution + undo batch l
+          +ogic                                                          
+      476 +│  │  ├─ messaging.ts         # runtime.onMessage router      
+      477 +│  │  └─ dashboardTab.ts      # open/focus dashboard tab helpe
+          +r                                                             
+      478 +│  ├─ dashboard/                                              
+      479 +│  │  ├─ dashboard.html                                       
+      480 +│  │  ├─ main.tsx                                             
+      481 +│  │  ├─ App.tsx                                              
+      482 +│  │  ├─ components/                                          
+      483 +│  │  │  ├─ ViewSwitcher.tsx                                  
+      484 +│  │  │  ├─ TabTable.tsx                                      
+      485 +│  │  │  ├─ TabRow.tsx                                        
+      486 +│  │  │  ├─ Footer.tsx                                        
+      487 +│  │  │  ├─ UndoBanner.tsx                                    
+      488 +│  │  │  └─ SettingsDrawer.tsx                                
+      489 +│  │  ├─ hooks/useTabData.ts                                  
+      490 +│  │  └─ state/selection.ts                                   
+      491 +│  └─ shared/                                                 
+      492 +│     ├─ types.ts             # ActivityRecord, Settings, Clos
+          +edBatch, etc. (§11)                                           
+      493 +│     ├─ constants.ts                                         
+      494 +│     └─ storage.ts           # typed chrome.storage wrappers 
+      495 +├─ tests/scoring.test.ts                                      
+      496 +├─ icons/                                                     
+      497 +├─ vite.config.ts                                             
+      498 +└─ package.json                                               
+      499 +```                                                           
+      500 +                                                              
+      501  ---
+      502  
+      503 +### M0 — Project Scaffold & Tooling                           
+      504 +                                                              
+      505 +**Goal**: A loadable, buildable MV3 skeleton with correct wiri
+          +ng — no feature logic yet.                                    
+      506 +                                                              
+      507 +**Deliverables**                                              
+      508 +- Vite + React + TS project producing separate bundles for the
+          + background service worker and `dashboard.html`.              
+      509 +- `manifest.json` with minimal permissions (`tabs`, `storage`)
+          +, toolbar `action` with **no** `default_popup` (per §3 — the i
+          +con click is handled in the background to open the dashboard t
+          +ab).                                                          
+      510 +- Background entry with a placeholder `chrome.action.onClicked
+          +` listener that opens/focuses `dashboard.html`.               
+      511 +- Dashboard entry rendering a placeholder page.               
+      512 +- `package.json` scripts: `dev`, `build`, `test`.             
+      513 +- README section: how to build and load unpacked in `chrome://
+          +extensions`.                                                  
+      514 +                                                              
+      515 +**Out of scope**: tracking, scoring, real UI.                 
+      516 +                                                              
+      517 +**Depends on**: nothing.                                      
+      518 +                                                              
+      519 +**Done when**                                                 
+      520 +- `npm run build` produces a `dist/` that loads as an unpacked
+          + extension with no console errors.                            
+      521 +- Clicking the toolbar icon opens exactly one dashboard tab; c
+          +licking again focuses the existing one instead of opening a du
+          +plicate (basic version of the §12 double-dashboard guard).    
+      522 +                                                              
+      523 +---                                                           
+      524 +                                                              
+      525 +### M1 — Background Tracking Engine                           
+      526 +                                                              
+      527 +**Goal**: Continuously and reliably capture tab activity, inde
+          +pendent of any UI, surviving service-worker suspension and bro
+          +wser restarts.                                                
+      528 +                                                              
+      529 +**Deliverables**                                              
+      530 +- Typed `ActivityLog` / `DomainFrequency` storage wrappers (§1
+          +1 schema) in `shared/storage.ts`.                             
+      531 +- Listeners for `onCreated`, `onActivated`, `onUpdated`, `onRe
+          +moved`, `onReplaced` — all registered synchronously at top lev
+          +el (§12 MV3 pitfall).                                         
+      532 +- `onReplaced` tabId-migration logic (§12).                   
+      533 +- `onStartup` pruning of dead tabId entries; periodic pruning 
+          +(via `chrome.alarms`) of `DomainFrequency` entries unvisited 9
+          +0+ days.                                                      
+      534 +- Fallback last-accessed tracking for when `tab.lastAccessed` 
+          +isn't available/trustworthy.                                  
+      535 +- Debounced writes so a burst of events (bulk session restore)
+          + doesn't hammer storage.                                      
+      536 +                                                              
+      537 +**Out of scope**: scoring, UI, never-suggest logic — pure sign
+          +al collection only.                                           
+      538 +                                                              
+      539 +**Depends on**: M0.                                           
+      540 +                                                              
+      541 +**Done when**                                                 
+      542 +- Opening/closing/switching tabs visibly updates storage (veri
+          +fied via the service worker inspector / storage viewer in `chr
+          +ome://extensions`).                                           
+      543 +- Restarting the browser doesn't crash and doesn't leak unboun
+          +ded entries — `ActivityLog` reflects only currently-open tabs 
+          +shortly after startup.                                        
+      544 +- Opening 20 tabs at once (simulated bulk restore) doesn't cau
+          +se an obvious storage-write spike.                            
+      545 +                                                              
+      546 +---                                                           
+      547 +                                                              
+      548 +### M2 — Scoring Engine (pure functions)                      
+      549 +                                                              
+      550 +**Goal**: Deterministic, unit-tested scoring logic with **zero
+          + chrome.\* dependency**, developed and verified in isolation. 
+      551 +                                                              
+      552 +**Deliverables**                                              
+      553 +- `staleness(tab, activityRecord, now)` — log-curve normalized
+          + `[0,1]`.                                                     
+      554 +- `duplication(tabs[])` — conservative URL normalization (narr
+          +ow param blocklist, §12), survivor selection always favoring p
+          +inned/active tabs.                                            
+      555 +- `irrelevance(tab, domainStats, now)` — domain frequency (neu
+          +tral default on cold start, §10), ephemeral-page pattern match
+          +, dwell-vs-age ratio.                                         
+      556 +- `compositeScore(...)` — configurable weights, defaults 0.40/
+          +0.35/0.25.                                                    
+      557 +- `reasonFor(tab, subscores)` — single dominant-factor one-lin
+          +er (§5.4).                                                    
+      558 +- Vitest suite covering: never-accessed-tab fallback, clock-sa
+          +fety (no `NaN`/`Infinity` for very old tabs), duplicate group 
+          +with a pinned survivor, cold-start neutral irrelevance, blank/
+          +new-tab exclusion from duplication scoring.                   
+      559 +                                                              
+      560 +**Out of scope**: never-suggest filtering (separate pipeline, 
+          +M3), wiring into live background data (M1/M4 integration), any
+          + UI.                                                          
+      561 +                                                              
+      562 +**Depends on**: `shared/types.ts` from M0; otherwise independe
+          +nt of M1 and buildable in parallel.                           
+      563 +                                                              
+      564 +**Done when**                                                 
+      565 +- `npm test` passes, covering every edge case listed above.   
+      566 +- A fixed fixture of ~10 synthetic tabs with known ages/URLs p
+          +roduces hand-verified scores and reasons.                     
+      567 +                                                              
+      568 +---                                                           
+      569 +                                                              
+      570 +### M3 — Never-Suggest Filter Pipeline                        
+      571 +                                                              
+      572 +**Goal**: One well-tested function separating "eligible for sc
+          +oring" from "protected," with a machine-readable reason per pr
+          +otected tab.                                                  
+      573 +                                                              
+      574 +**Deliverables**                                              
+      575 +- `filterNeverSuggest(tabs[], settings, activityLog)` returnin
+          +g `{ eligible, protected }`.                                  
+      576 +- Rules: pinned, active-per-window (§12), audible, internal pa
+          +ges (`chrome://`, extension pages, the dashboard tab itself), 
+          +incognito-window exclusion, grace period, whitelisted domain, 
+          +protected group.                                              
+      577 +- Each protected tab tagged with a reason enum: `pinned | acti
+          +ve | audible | internal | incognito | grace-period | whitelist
+          +ed-domain | protected-group | unsaved-input`.                 
+      578 +                                                              
+      579 +**Out of scope**: the opt-in unsaved-form-input content script
+          + itself (needs the optional permission flow — built in M7); th
+          +is milestone just accepts a boolean flag and reserves the enum
+          + value.                                                       
+      580 +                                                              
+      581 +**Depends on**: M1 (activity/pinned/audible data shape), M2 (f
+          +eeds eligible tabs into scoring).                             
+      582 +                                                              
+      583 +**Done when**                                                 
+      584 +- Unit tests confirm per-window active-tab exclusion on a mult
+          +i-window fixture, incognito tabs never appear in `eligible`, w
+          +hitelisted domains are excluded before scoring runs at all.   
+      585 +                                                              
+      586 +---                                                           
+      587 +                                                              
+      588 +### M4 — Dashboard UI Shell & Data Flow                       
+      589 +                                                              
+      590 +**Goal**: The dashboard can request and render live tab+score 
+          +data — visualization only, no closing yet.                    
+      591 +                                                              
+      592 +**Deliverables**                                              
+      593 +- Messaging protocol (`GET_TAB_DATA` request/response, live-up
+          +date push while dashboard is open).                           
+      594 +- `ViewSwitcher` (Suggested / All Tabs / Protected, §9).      
+      595 +- `TabTable`/`TabRow`: checkbox (disabled+locked for protected
+          + rows), favicon, title, domain, reason badge, last-active rela
+          +tive time, focus-tab action.                                  
+      596 +- Shared selection state surviving view switches (§9).        
+      597 +- Header stats (total open, suggested count — no memory-saved 
+          +stat per §14 Decisions Log).                                  
+      598 +- Empty state, text-overflow truncation, favicon fallback (§12
+          +).                                                            
+      599 +                                                              
+      600 +**Out of scope**: actually closing tabs, undo, settings drawer
+          +, inline whitelist/protect-group actions (M5–M7).             
+      601 +                                                              
+      602 +**Depends on**: M1, M2, M3 (real data), M0 (scaffold).        
+      603 +                                                              
+      604 +**Done when**                                                 
+      605 +- With 40+ real tabs open, all three views render correctly, s
+          +election persists across view switches, and live tab changes e
+          +lsewhere patch the list without a jarring re-sort mid-interact
+          +ion (§12).                                                    
+      606 +                                                              
+      607 +---                                                           
+      608 +                                                              
+      609 +### M5 — Selection & Cleanup Execution                        
+      610 +                                                              
+      611 +**Goal**: Turn a reviewed selection into an actual, reliable b
+          +atch close.                                                   
+      612 +                                                              
+      613 +**Deliverables**                                              
+      614 +- Footer "Close N tabs" wired to a background `CLOSE_BATCH` me
+          +ssage.                                                        
+      615 +- Background closes via `chrome.tabs.remove`, confirms each cl
+          +osure via `onRemoved` rather than assuming success, reconciles
+          + partial failures (§12 beforeunload edge case).               
+      616 +- Dashboard reflects only tabs that actually closed; anything 
+          +blocked by a native "Leave site?" prompt stays visible and sel
+          +ected, flagged as not-closed.                                 
+      617 +- Inline row actions — focus tab, "never suggest this domain,"
+          + "protect this group" — wired to real settings updates, reflec
+          +ted immediately in the current view.                          
+      618 +                                                              
+      619 +**Out of scope**: undo (M6); bulk whitelist-management UI (M7)
+          + — inline single-row actions only here.                       
+      620 +                                                              
+      621 +**Depends on**: M4.                                           
+      622 +                                                              
+      623 +**Done when**                                                 
+      624 +- Selecting a mix of suggested + manually-added tabs and click
+          +ing Close removes exactly those tabs; a tab with a genuine uns
+          +aved form (manually tested) whose close is cancelled by the us
+          +er stays open and visibly flagged, not silently dropped from t
+          +racking.                                                      
+      625 +                                                              
+      626 +---                                                           
+      627 +                                                              
+      628 +### M6 — Undo System                                          
+      629 +                                                              
+      630 +**Goal**: Every batch close is reversible for the rest of the 
+          +browser session.                                              
+      631 +                                                              
+      632 +**Deliverables**                                              
+      633 +- `ClosedBatch` written **before** the close executes (§12), v
+          +ia `chrome.storage.session`, storing the favicon URL only (nev
+          +er a data URI).                                               
+      634 +- Undo banner ("N tabs closed — Undo") plus a per-session hist
+          +ory list, each batch (and each tab within it) independently un
+          +doable (§8).                                                  
+      635 +- Restore via `chrome.tabs.create`, falling back to a new wind
+          +ow if the original `windowId` is gone.                        
+      636 +- Guard against double-restoring the same batch.              
+      637 +                                                              
+      638 +**Out of scope**: cross-restart undo — explicitly out of scope
+          + per the §8 decision (session-only).                          
+      639 +                                                              
+      640 +**Depends on**: M5.                                           
+      641 +                                                              
+      642 +**Done when**                                                 
+      643 +- Closing a batch of 5 tabs and clicking Undo reopens all 5 in
+          + roughly their prior positions/pinned state; restarting the br
+          +owser does not resurrect old undo entries.                    
+      644 +                                                              
+      645 +---                                                           
+      646 +                                                              
+      647 +### M7 — Settings, Whitelist/Protection Management & Opt-in Pe
+          +rmission Flow                                                 
+      648 +                                                              
+      649 +**Goal**: User-facing controls for everything that's been hard
+          +coded/default until now.                                      
+      650 +                                                              
+      651 +**Deliverables**                                              
+      652 +- Settings drawer: scoring weight sliders, grace-period input,
+          + suggestion threshold.                                        
+      653 +- Whitelist editor: bulk add/remove domains, with the default 
+          +seed list (§6) pre-populated.                                 
+      654 +- Group-protection management view: list currently-protected g
+          +roups, allow unprotecting.                                    
+      655 +- Opt-in toggle requesting the optional host permission for un
+          +saved-form-input detection via `chrome.permissions.request`; c
+          +ontent script gated behind this permission; `chrome.permission
+          +s.onRemoved` listener flips the setting off gracefully if revo
+          +ked externally (§12).                                         
+      656 +                                                              
+      657 +**Out of scope**: none — last functional milestone before hard
+          +ening.                                                        
+      658 +                                                              
+      659 +**Depends on**: M3 (settings feed the filter pipeline), M6.   
+      660 +                                                              
+      661 +**Done when**                                                 
+      662 +- Changing a weight slider changes which tabs are suggested on
+          + next refresh; adding a domain to the whitelist immediately cl
+          +ears its open tabs from Suggested; granting/revoking the optio
+          +nal permission correctly enables/disables the unsaved-input ru
+          +le without errors.                                            
+      663 +                                                              
+      664 +---                                                           
+      665 +                                                              
+      666 +### M8 — Reliability Hardening & Edge-Case Pass               
+      667 +                                                              
+      668 +**Goal**: Deliberately walk the entire §12 list end-to-end, no
+          +t just whatever each earlier milestone happened to touch in pa
+          +ssing.                                                        
+      669 +                                                              
+      670 +**Deliverables**: a checklist run-through of every §12 bullet,
+          + with fixes for anything still broken (discarded tabs, bulk re
+          +store, double-dashboard race, mid-session permission revocatio
+          +n, large-tab-count performance, clock safety, storage pruning 
+          +actually firing on schedule, etc.).                           
+      671 +                                                              
+      672 +**Out of scope**: new features.                               
+      673 +                                                              
+      674 +**Depends on**: M0–M7 complete.                               
+      675 +                                                              
+      676 +**Done when**: every §12 bullet has been manually or automatic
+          +ally verified; any accepted known limitations (e.g. group prot
+          +ection not surviving a restart) are explicitly documented, not
+          + silently missing.                                            
+      677 +                                                              
+      678 +---                                                           
+      679 +                                                              
+      680 +### M9 — Polish & Packaging                                   
+      681 +                                                              
+      682 +**Goal**: Ship-ready.                                         
+      683 +                                                              
+      684 +**Deliverables**: final icon set, extension name/description c
+          +opy, a build/load README, Chrome Web Store listing assets if a
+          +pplicable (screenshots, descriptions), a final manual walkthro
+          +ugh of the full §10 flow end to end.                          
+      685 +                                                              
+      686 +**Depends on**: M8.                                           
+      687 +                                                              
+      688 +**Done when**: a fresh reviewer can load the unpacked extensio
+          +n from a clean clone using only the README, and successfully c
+          +omplete the full §10 flow (install → review → close → undo) wi
+          +thout hitting a rough edge.                                   
+      689 +                                                              
+      690 +---                                                           
+      691 +                                                              
+      692  ## 14. Decisions Log
+      693  
+      694  All open questions from the first pass are resolved:
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Added a full §13 Milestones section (M0–M9) to planning_document.md — each is
+  now a self-contained spec with Goal, Deliverables, Out of scope, Depends on, 
+  and Done when acceptance criteria, plus a proposed project structure that
+  milestones reference by file path.
+
+  The breakdown:
+
+  - M0 — Scaffold & tooling (loadable MV3 skeleton, no logic)
+  - M1 — Background tracking engine (activity/domain persistence, survives SW
+  suspension)
+  - M2 — Scoring engine (pure, unit-tested — no chrome.* deps)
+  - M3 — Never-suggest filter pipeline
+  - M4 — Dashboard UI shell & data flow (view switcher, table, no closing yet)
+  - M5 — Selection & cleanup execution (real chrome.tabs.remove, reconciled
+  against actual success)
+  - M6 — Undo system
+  - M7 — Settings, whitelist/group management, opt-in permission flow
+  - M8 — Reliability hardening (full pass through §12's edge-case list)
+  - M9 — Polish & packaging
+
+  Each milestone's "Out of scope" line is deliberate — it's there so that when
+  we later write an implementation prompt for, say, M5, that prompt won't
+  accidentally creep into undo logic (M6) or settings UI (M7). "Depends on" lets
+  us know what order they can be tackled in (M1 and M2 can actually run in
+  parallel, everything else is fairly linear).
+
+  This section is ready to be the anchor for per-milestone implementation
+  prompts whenever you want to start — just say which milestone to begin with.
+
+❯ Ok, also make the architecture section more rebust, so this feature is        
+  scalable, specify all coding rules etc which are required                     
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now expanding §4 with layering, scalability principles, message contract, and
+  coding rules — and renumbering everything after it (currently §5–§14 shift to
+  §5–§18... actually only need to insert subsections within §4, no renumbering
+  of later top-level sections needed since I'm not adding new top-level numbers,
+  just growing §4's content).
+
+⏺ Update(planning_document.md)
+  ⎿  Added 85 lines
+       65  only listens for `input`/`change`/`beforeunload` to flag "has 
+           unsaved form
+       66  input." See §7 for why this is opt-in, not default-on.
+       67  
+       68 +### 4.1 Layering & module boundaries (enforced, not just conve
+          +ntion)                                                        
+       69 +                                                              
+       70 +Three strict layers. Each may only depend "downward" — never s
+          +ideways or up:                                                
+       71 +                                                              
+       72 +1. **`shared/`** — pure TypeScript. **Zero `chrome.*` imports,
+          + zero React imports.** Types, constants, the scoring engine, t
+          +he never-suggest filter predicates, the reason generator, URL 
+          +normalization. This is the actual product logic, and the only 
+          +layer covered by heavy unit testing (Vitest, §13 M2/M3). Rule 
+          +of thumb: if it can be tested without a browser, it belongs he
+          +re.                                                           
+       73 +2. **`background/`** — the *only* layer allowed to call `chrom
+          +e.tabs.*`, `chrome.storage.*`, `chrome.permissions.*`, `chrome
+          +.alarms.*`. Owns all persistence and orchestration. Imports fr
+          +om `shared/`; never the reverse. Never imports React.         
+       74 +3. **`dashboard/`** (and any future UI surface — popup, option
+          +s page, side panel) — the *only* layer allowed to import React
+          +. Talks to `background/` exclusively through the typed message
+          + contract (§4.4) — it **never calls `chrome.tabs.*` directly**
+          +.                                                             
+       75 +                                                              
+       76 +Rationale: `shared/` being chrome-free and React-free means th
+          +e entire                                                      
+       77 +scoring/filtering "brain" is unit-testable in milliseconds wit
+          +h no                                                          
+       78 +browser, and a second UI surface (a compact popup, a side pane
+          +l) could be                                                   
+       79 +added later as just another client of the same message API — n
+          +o                                                             
+       80 +duplicated tab-reading or scoring logic. This costs nothing to
+          + maintain                                                     
+       81 +and buys real optionality as the extension grows.             
+       82 +                                                              
+       83 +### 4.2 Scaling to more tabs (performance)                    
+       84 +                                                              
+       85 +- **Duplicate detection is O(n)**: group tabs by a normalized-
+          +URL hash map, never pairwise-compare every tab against every o
+          +ther — stays cheap at 500+ tabs, not just 40.                 
+       86 +- **Dashboard virtualizes rows** once tab count crosses a thre
+          +shold (~100) instead of rendering every row unconditionally (§
+          +12).                                                          
+       87 +- **Background writes are debounced/batched**, not fired per r
+          +aw tab event, so a bulk session restore of 40+ tabs doesn't tr
+          +igger 40 synchronous storage writes (§12).                    
+       88 +- **Scores are always recomputed on demand from raw signals — 
+          +never cached as derived state.** Changing a weight, tuning a t
+          +hreshold, or fixing a scoring bug takes effect on the very nex
+          +t dashboard load, with no migration step and no stale cached s
+          +core to invalidate anywhere.                                  
+       89 +                                                              
+       90 +### 4.3 Scaling the logic itself (adding features later withou
+          +t rewrites)                                                   
+       91 +                                                              
+       92 +- Each scoring dimension is an independent pure function shari
+          +ng one shape: `(tab, context) => number [0,1]`. A fourth dimen
+          +sion later (e.g. a "reading time estimate") means adding one f
+          +unction and one weighted term — the other three are untouched.
+       93 +- Each never-suggest rule (§6) is a standalone predicate retur
+          +ning a reason-enum value on match, run through a pipeline arra
+          +y. A new rule means appending one predicate, never branching d
+          +eeper into an existing monolithic filter function.            
+       94 +- Weights, thresholds, grace period, whitelist, protected grou
+          +ps all live in `Settings` (§11) as data, not as hardcoded cons
+          +tants — tuning behavior is a settings change, not a code chang
+          +e or a redeploy.                                              
+       95 +                                                              
+       96 +### 4.4 Message contract (background ↔ UI)                    
+       97 +                                                              
+       98 +One source of truth for every message shape, defined once in  
+       99 +`shared/messages.ts` as a discriminated union — e.g.:         
+      100 +                                                              
+      101 +```ts                                                         
+      102 +type Message =                                                
+      103 +  | { type: 'GET_TAB_DATA' }                                  
+      104 +  | { type: 'CLOSE_BATCH'; tabIds: number[] }                 
+      105 +  | { type: 'UNDO_BATCH'; batchId: string }                   
+      106 +  | { type: 'UPDATE_SETTINGS'; settings: Partial<Settings> }  
+      107 +  | { type: 'WHITELIST_DOMAIN'; domain: string }              
+      108 +  | { type: 'PROTECT_GROUP'; groupId: number };               
+      109 +                                                              
+      110 +type Response =                                               
+      111 +  | { type: 'TAB_DATA'; suggested: ScoredTab[]; all: ScoredTab
+          +[]; protectedTabs: ProtectedTab[] }                           
+      112 +  | { type: 'BATCH_CLOSED'; batchId: string; closedTabIds: num
+          +ber[]; failedTabIds: number[] }                               
+      113 +  | { type: 'ERROR'; message: string };                       
+      114 +```                                                           
+      115 +                                                              
+      116 +Any future UI surface is just another sender of `Message` / re
+          +ceiver of                                                     
+      117 +`Response` — it never needs its own copy of tab-reading or sco
+          +ring logic.                                                   
+      118 +Exhaustiveness-checked (§4.5) so a new variant that isn't hand
+          +led                                                           
+      119 +somewhere is a compile error, not a silent runtime gap.       
+      120 +                                                              
+      121 +### 4.5 Coding rules                                          
+      122 +                                                              
+      123 +**TypeScript**                                                
+      124 +- `strict: true` in `tsconfig.json` (`strictNullChecks`, `noIm
+          +plicitAny`, etc.) — no exceptions. No `// @ts-ignore` without 
+          +an inline comment explaining why.                             
+      125 +- No `any`. If a `chrome.*` type is genuinely awkward, model i
+          +t with a narrow local interface rather than widening to `any`.
+      126 +- Discriminated unions — not string enums plus separate payloa
+          +d objects — for message/response types (§4.4) and the never-su
+          +ggest reason (§6/§12), exhaustiveness-checked with `switch` + 
+          +a `never` default arm so an unhandled new variant fails the bu
+          +ild everywhere it matters.                                    
+      127 +                                                              
+      128 +**Linting & formatting**                                      
+      129 +- ESLint (`@typescript-eslint`) + Prettier, enforced in a pre-
+          +commit hook or CI check — not left to manual discipline.      
+      130 +- An import-boundary lint rule (e.g. `import/no-restricted-pat
+          +hs` or `eslint-plugin-boundaries`) that fails the build if `sh
+          +ared/` imports `chrome.*` or React, or if `dashboard/` imports
+          + `chrome.*` directly instead of going through the messaging cl
+          +ient. This turns §4.1's layering from a convention into a buil
+          +d-time guarantee.                                             
+      131 +                                                              
+      132 +**Testing**                                                   
+      133 +- Every function added to `shared/` ships with unit tests *bef
+          +ore* being wired into `background/` or `dashboard/` — not just
+          + for the initial build (§13 M2/M3), but as a standing rule for
+          + any future scoring/filter change.                            
+      134 +- `shared/` tests never mock `chrome.tabs`/`chrome.storage`. I
+          +f a test needs to mock a chrome API, that's a signal the logic
+          + under test belongs in `background/`, not `shared/`.          
+      135 +                                                              
+      136 +**Error handling**                                            
+      137 +- Every `chrome.*` call in `background/` that can reject is wr
+          +apped and logged, never left as an unhandled promise rejection
+          + — an uncaught rejection inside a service worker can silently 
+          +kill it, breaking every listener until the next wake event.   
+      138 +- Failures degrade locally and gracefully: a failed favicon fe
+          +tch shows a placeholder, one failed tab-close inside a batch d
+          +oesn't abort the rest of the batch (§12), a missing/revoked op
+          +tional permission disables just that one never-suggest rule ra
+          +ther than breaking the extension.                             
+      139 +                                                              
+      140 +**Manifest V3 conventions**                                   
+      141 +- All event listeners (`chrome.tabs.on*`, `chrome.runtime.on*`
+          +, `chrome.alarms.on*`) are registered synchronously at the top
+          + level of `background/index.ts` — never inside an `async` func
+          +tion or a `.then()`, or they silently stop firing after the fi
+          +rst service-worker suspend/wake cycle (§12).                  
+      142 +- No reliance on module-level mutable state surviving across e
+          +vents — the service worker can be killed and restarted at any 
+          +point. Anything that must persist goes to `chrome.storage`, ne
+          +ver a plain in-memory variable.                               
+      143 +                                                              
+      144 +**React (dashboard)**                                         
+      145 +- Function components + hooks only, no class components.      
+      146 +- Selection state lives in exactly one place (a single context
+          +/hook, matching `state/selection.ts` in §13's structure) and i
+          +s passed down — never duplicated per view. This is what makes 
+          +"shared selection across views" (§9) correct by construction i
+          +nstead of by careful bookkeeping.                             
+      147 +- Never `dangerouslySetInnerHTML` on tab-provided content (tit
+          +les, URLs) — render as plain text and let React's default esca
+          +ping do the work. This rule exists specifically so it isn't "c
+          +onveniently" bypassed later for some rendering shortcut.      
+      148 +                                                              
+      149 +**Naming & structure**                                        
+      150 +- One responsibility per file — a file that both reads a `chro
+          +me.*` API and contains scoring math violates §4.1 and should b
+          +e split.                                                      
+      151 +- Reason-enum values, message types, and storage keys are a si
+          +ngle shared vocabulary defined once in `shared/` and imported 
+          +everywhere — never re-typed as ad hoc string literals at each 
+          +call site.                                                    
+      152 +                                                              
+      153  ---
+      154  
+      155  ## 5. Scoring Model
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Numbering stays intact. §4 (Architecture) now has five subsections added to
+  planning_document.md:
+
+  - 4.1 Layering & module boundaries — three strict layers (shared/
+  chrome-and-React-free, background/ owns all chrome.* calls, dashboard/ only
+  talks via messages) so a future second UI surface (popup, side panel) could
+  reuse the same logic with zero duplication.
+  - 4.2 Scaling to more tabs — O(n) duplicate detection via hash map (not
+  pairwise), row virtualization past ~100 tabs, debounced storage writes, and
+  scores always recomputed on demand (never cached) so algorithm/weight changes
+  need no migration.
+  - 4.3 Scaling the logic itself — each scoring dimension and each never-suggest
+  rule is a standalone function/predicate in a pipeline, so adding a new one
+  later is additive, not a rewrite; all tunables live in Settings data, not
+  hardcoded constants.
+  - 4.4 Message contract — one discriminated-union Message/Response type shared
+  between background and any UI, exhaustiveness-checked.
+  - 4.5 Coding rules — concrete, enforceable standards: TS strict mode with no
+  any, ESLint/Prettier in CI with an import-boundary lint rule that makes the
+  layering a build failure (not just convention), mandatory unit tests for
+  anything in shared/, chrome.* error-handling discipline (no unhandled
+  rejections killing the service worker), MV3 top-level-listener rules, React
+  conventions (function components only, single source of selection state, no
+  dangerouslySetInnerHTML on tab-provided content), and
+  one-responsibility-per-file naming discipline.
+
+  Everything cross-references the existing edge-case (§12) and milestone (§13)
+  sections rather than duplicating them. Let me know if you want any rule
+  tightened, loosened, or if you're ready to move to writing the first
+  implementation prompt (M0).
+
+❯ <ide_opened_file>The user opened the file                                     
+  /Users/brainxtechnologies/Hackathon-Task-July-2026/planning_document.md in    
+  the IDE. This may or may not be related to the current                        
+  task.</ide_opened_file>                                                       
+
+❯ Can you export this claude chat?                                              
+
+⏺ I don't have a built-in "export conversation" feature, but I can write out the
+  full transcript of this session to a markdown file since it's in my context.
+  A couple of quick things to nail down first.
+
+⏺ User answered Claude's questions:
+  ⎿  · What should the export contain? → Full verbatim transcript (Recommended)
+     · Where should the exported file go? → Project folder (Recommended)
+
+⏺ Write(chat_export.md)
+  ⎿  Wrote 214 lines to chat_export.md
+       1 # Claude Code Chat Export — Tab Hoarder Cleanup Assistant Planni
+         ng
+       2 
+       3 Exported: 2026-07-08
+       4 Project: Hackathon-Task-July-2026
+       6 ---
+       7 
+       8 ## User
+       9 
+      10 I need to implement a feature:
+     … +351 lines (ctrl+o to expand)
+
+⏺ Exported the full conversation to chat_export.md in your project folder,
+  alongside planning_document.md.
+
+  One caveat worth flagging: I don't have access to a raw chat log — this is a
+  transcript I reconstructed from what's in my own context (your messages plus
+  my responses, with tool-call internals like file reads stripped out for
+  readability). It should be a faithful record of everything discussed, but if
+  you need a literal export from the Claude Code UI/client itself, that'd need
+  to come from wherever the client stores session history rather than from me.
