@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Hoarder Cleanup",
+  "version": "0.1.0",
+  "description": "Scores open tabs by staleness, duplication, and irrelevance — suggests a batch to close.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Tab Hoarder Cleanup"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["index.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
